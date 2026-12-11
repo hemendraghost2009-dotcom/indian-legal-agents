@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Client &amp; Case Management — Indian Legal Document Generator</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-badge">⚖️</div>
+      <div>
+        <h1>Indian Legal Case &amp; Document Generator</h1>
+        <p>Isolated Per-Client Cases · Unique Case URLs · Reference Templates · Kruti Dev 010 &amp; Unicode</p>
+      </div>
+    </div>
+    <div class="nav-controls" id="topNavControls" style="display:none;">
+      <button class="btn btn-secondary btn-sm" id="navDashboardBtn" type="button">Dashboard</button>
+      <button class="btn btn-accent btn-sm" id="navNewCaseBtn" type="button">+ New Case</button>
+      <input id="quickCaseIdInput" type="text" placeholder="Open Case ID (case_...)" />
+      <button class="btn btn-secondary btn-sm" id="quickOpenCaseBtn" type="button">Open</button>
+      <span class="badge ok" id="userBadge">Signed in</span>
+      <button class="btn btn-ghost btn-sm" id="logoutBtn" type="button" style="color:#fff;border-color:rgba(255,255,255,0.35);">Sign Out</button>
+    </div>
+    <div class="health-badges" id="healthBadges">
+      <span class="badge">Checking system...</span>
+    </div>
+  </header>
+
+  <!-- AUTHENTICATION GATE -->
+  <section id="authSection" class="panel auth-shell">
+    <div class="panel-header">
+      <h2>Authorised Access Required</h2>
+    </div>
+    <p class="muted">Client case records, documents, and unique Case URLs are protected with authentication and server-side ownership controls.</p>
+    <div class="auth-tabs">
+      <button class="btn btn-secondary btn-sm" id="authTabLogin" type="button">Sign In</button>
+      <button class="btn btn-ghost btn-sm" id="authTabRegister" type="button">Register New Account</button>
+    </div>
+    <form id="authForm">
+      <div class="field hidden" id="authFullNameGroup">
+        <label for="authFullName">Full Name</label>
+        <input id="authFullName" type="text" placeholder="Adv. / Staff Full Name" />
+      </div>
+      <div class="field">
+        <label for="authUsername">Username</label>
+        <input id="authUsername" type="text" placeholder="e.g., advocate1" required />
+      </div>
+      <div class="field">
+        <label for="authPassword">Password</label>
+        <input id="authPassword" type="password" placeholder="Minimum 6 characters" required />
+      </div>
+      <div id="authError" class="file-status" style="color:#a61d24;"></div>
+      <button class="btn btn-primary" id="authSubmitBtn" type="submit">Sign In</button>
+    </form>
+  </section>
+
+  <!-- DASHBOARD VIEW -->
+  <section id="dashboardView" class="dashboard-shell hidden">
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-label">Total Cases</div>
+        <div class="kpi-val" id="kpiTotal">0</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Draft</div>
+        <div class="kpi-val" id="kpiDraft">0</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">In Review</div>
+        <div class="kpi-val" id="kpiReview">0</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Ready / Filed</div>
+        <div class="kpi-val" id="kpiFiled">0</div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-header">
+        <h2>Client &amp; Case Management Dashboard</h2>
+        <button class="btn btn-primary btn-sm" id="dashCreateCaseBtn" type="button" style="width:auto;">+ Create New Case</button>
+      </div>
+
+      <div class="filter-bar">
+        <div class="field" style="margin:0;">
+          <label for="dashSearch">Search Cases (Private Server-Side Search — Never in URL)</label>
+          <input id="dashSearch" type="text" placeholder="Search by Case ID, Client Name, Loan No., Court..." />
+        </div>
+        <div class="field" style="margin:0;">
+          <label for="dashFilterType">Document Type</label>
+          <select id="dashFilterType">
+            <option value="all">All Document Types</option>
+            <option value="sarfaesi_14">SARFAESI Sec. 14</option>
+            <option value="sanction_letter">Sanction Letter</option>
+            <option value="legal_notice">Legal Notice</option>
+            <option value="affidavit">Affidavit</option>
+            <option value="court_application">Court Application</option>
+            <option value="loan_recovery">Loan Recovery</option>
+            <option value="agreement">Agreement / Undertaking</option>
+            <option value="complaint">Complaint / Representation</option>
+          </select>
+        </div>
+        <div class="field" style="margin:0;">
+          <label for="dashFilterStatus">Status</label>
+          <select id="dashFilterStatus">
+            <option value="all">All Statuses</option>
+            <option value="draft">Draft</option>
+            <option value="in_review">In Review</option>
+            <option value="ready_for_filing">Ready for Filing</option>
+            <option value="filed">Filed</option>
+            <option value="archived">Archived</option>
+          </select>
+        </div>
+        <div class="field" style="margin:0;">
+          <label for="dashSort">Sort By</label>
+          <select id="dashSort">
+            <option value="updated_desc">Updated (Newest)</option>
+            <option value="updated_asc">Updated (Oldest)</option>
+            <option value="created_desc">Created (Newest)</option>
+          </select>
+        </div>
+        <button class="btn btn-secondary btn-sm" id="dashRefreshBtn" type="button">Apply</button>
+      </div>
+
+      <table class="cases-table">
+        <thead>
+          <tr>
+            <th>Case ID</th>
+            <th>Client / Borrower</th>
+            <th>Loan / Ref No.</th>
+            <th>Document Type</th>
+            <th>Status</th>
+            <th>Docs</th>
+            <th>Updated</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="casesTableBody">
+          <tr><td colspan="8">Loading cases...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- CASE WORKSPACE VIEW (/cases/<case_id> or new case creation) -->
+  <div id="caseWorkspaceWrap" class="hidden">
+    <div class="case-bar">
+      <div class="case-bar-inner">
+        <div class="nav-controls">
+          <button class="btn btn-ghost btn-sm" id="backToDashBtn" type="button">← Dashboard</button>
+          <strong>Case ID:</strong> <span class="mono" id="activeCaseIdLabel">(Unsaved New Case)</span>
+          <span class="mono muted" id="activeCaseUrlLabel"></span>
+          <button class="btn btn-secondary btn-sm hidden" id="copyCaseUrlBtn" type="button">Copy Secure URL</button>
+        </div>
+        <div class="nav-controls">
+          <label for="caseStatusSelect" style="margin:0;">Status:</label>
+          <select id="caseStatusSelect" style="width:155px;padding:6px 8px;font-size:12px;">
+            <option value="draft">Draft</option>
+            <option value="in_review">In Review</option>
+            <option value="ready_for_filing">Ready for Filing</option>
+            <option value="filed">Filed</option>
+            <option value="archived">Archived</option>
+          </select>
+          <button class="btn btn-secondary btn-sm" id="saveCaseBtn" type="button">Create / Save Case</button>
+          <button class="btn btn-danger btn-sm hidden" id="deleteCaseBtn" type="button">Delete Case</button>
+        </div>
+      </div>
+    </div>
+
+    <main class="workspace">
+      <!-- Left Column: Reference Templates + Isolated Case Information Form -->
+      <section class="panel inputs-panel">
+        <div class="panel-header">
+          <h2>1. Template &amp; Case Information Form</h2>
+          <button class="btn btn-secondary btn-sm" id="newClientBtn" type="button">+ Clear Form</button>
+        </div>
+
+        <div class="policy-note">
+          <strong>Strict Isolation:</strong> Every case stores its own client form, documents, and history in SQLite. Reference PDFs (Sanction Letter &amp; SARFAESI) are preserved strictly as reusable templates. URLs never expose names or loan numbers.
+        </div>
+
+        <!-- A. DOCUMENT TYPE & TEMPLATE -->
+        <div class="section-block">
+          <div class="section-title-row">
+            <h3>A. Document Type, Format &amp; Reference Template</h3>
+          </div>
+          <div class="grid-2">
+            <div class="field">
+              <label for="docType">Document Type *</label>
+              <select id="docType">
+                <option value="sarfaesi_14">SARFAESI Act Sec. 14 Application (17-Page)</option>
+                <option value="sanction_letter">Sanction Letter (Reference Template)</option>
+                <option value="legal_notice">Legal Notice / Reply</option>
+                <option value="affidavit">Affidavit &amp; Verification</option>
+                <option value="court_application">Civil / Criminal Court Application</option>
+                <option value="loan_recovery">Loan Recovery Application</option>
+                <option value="agreement">Agreement / Undertaking</option>
+                <option value="complaint">Complaint / Representation</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="templateSelect">Reusable Template</label>
+              <div class="tpl-actions">
+                <select id="templateSelect"></select>
+                <button class="btn btn-danger btn-sm hidden" id="deleteTplBtn" type="button" title="Delete custom template">✕</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="field">
+              <label for="language">Language</label>
+              <select id="language">
+                <option value="formal_hindi" selected>Formal Indian Legal Hindi</option>
+                <option value="hindi">Hindi (Standard)</option>
+                <option value="english">English</option>
+                <option value="bilingual">Bilingual (Hindi &amp; English)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="fontMode">Hindi Font / Encoding (Export)</label>
+              <select id="fontMode">
+                <option value="krutidev10" selected>Kruti Dev 010 (Court Legacy)</option>
+                <option value="unicode">Unicode Hindi (Kohinoor / Mangal)</option>
+              </select>
+            </div>
+          </div>
+
+          <details class="collapsible">
+            <summary>Upload a PDF / DOCX as a Reusable Template (Strips Client Data)</summary>
+            <div class="inner-grid">
+              <div class="grid-2">
+                <div class="field">
+                  <label for="tplName">Template Name</label>
+                  <input id="tplName" type="text" placeholder="e.g., CFM-ARC Sec 14 Format" />
+                </div>
+                <div class="field">
+                  <label for="tplFile">Select PDF / DOCX / TXT</label>
+                  <input id="tplFile" type="file" accept=".pdf,.docx,.txt,.md" />
+                </div>
+              </div>
+              <div id="tplStatus" class="file-status"></div>
+            </div>
+          </details>
+        </div>
+
+        <!-- OPTIONAL: PRE-FILL FROM THIS CLIENT'S DOCUMENT -->
+        <div class="upload-box">
+          <div class="upload-row">
+            <label class="upload-label">
+              <strong>Upload Client PDF to This Case (Optional Pre-fill)</strong>
+              <span>Attaches to this Case ID only (if saved) and pre-fills editable form fields</span>
+            </label>
+            <input type="file" id="prefillFile" accept=".pdf,.docx,.txt,.png,.jpg,.jpeg" />
+          </div>
+          <div id="prefillStatus" class="file-status"></div>
+        </div>
+
+        <!-- B. CLIENT / BORROWER / PARTY DETAILS -->
+        <div class="section-block">
+          <div class="section-title-row">
+            <h3>B. Client / Borrower &amp; Party Details</h3>
+          </div>
+          <div class="grid-2">
+            <div class="field">
+              <label for="cfClientName">Client / Borrower Name *</label>
+              <input id="cfClientName" type="text" placeholder="e.g., श्री रामेश कुमार" />
+            </div>
+            <div class="field">
+              <label for="cfClientRelation">Father / Husband Relation</label>
+              <input id="cfClientRelation" type="text" placeholder="e.g., पुत्र श्री महेश शर्मा" />
+            </div>
+          </div>
+          <div class="grid-2">
+            <div class="field">
+              <label for="cfClientAddress">Client Address *</label>
+              <input id="cfClientAddress" type="text" placeholder="ग्राम/मोहल्ला, तहसील, जिला, पिनकोड" />
+            </div>
+            <div class="field">
+              <label for="cfClientMobile">Mobile No.</label>
+              <input id="cfClientMobile" type="text" placeholder="+91 98XXXXXXXX" />
+            </div>
+          </div>
+
+          <div class="section-title-row" style="margin-top:6px;">
+            <label style="margin:0;">Co-Borrowers / Co-Respondents</label>
+            <button class="btn btn-secondary btn-sm" id="addCoBorrowerBtn" type="button">+ Add Co-Borrower</button>
+          </div>
+          <div id="coBorrowersList"></div>
+
+          <div class="grid-2" style="margin-top:8px;">
+            <div class="field">
+              <label for="cfGuarantorName">Guarantor Name</label>
+              <input id="cfGuarantorName" type="text" placeholder="गारंटर का नाम" />
+            </div>
+            <div class="field">
+              <label for="cfGuarantorRelation">Guarantor Father / Spouse</label>
+              <input id="cfGuarantorRelation" type="text" placeholder="पुत्र/पत्नी श्री ..." />
+            </div>
+            <div class="field">
+              <label for="cfGuarantorAddress">Guarantor Address</label>
+              <input id="cfGuarantorAddress" type="text" placeholder="गारंटर का पता" />
+            </div>
+            <div class="field">
+              <label for="cfGuarantorMobile">Guarantor Mobile</label>
+              <input id="cfGuarantorMobile" type="text" placeholder="मोबाइल नंबर" />
+            </div>
+          </div>
+
+          <div class="grid-2" id="oppositePartyGroup">
+            <div class="field">
+              <label for="cfOppositeName">Opposite Party Name (Notices/Complaints)</label>
+              <input id="cfOppositeName" type="text" placeholder="यदि ऋण के अतिरिक्त अन्य पक्षकार हो" />
+            </div>
+            <div class="field">
+              <label for="cfOppositeAddress">Opposite Party Address</label>
+              <input id="cfOppositeAddress" type="text" placeholder="विपक्षी का पता" />
+            </div>
+          </div>
+        </div>
+
+        <!-- C. APPLICANT / LENDER / OFFICER / COURT -->
+        <div class="section-block">
+          <div class="section-title-row">
+            <h3>C. Applicant / Lender, Officer &amp; Court Jurisdiction</h3>
+          </div>
+          <div class="grid-2">
+            <div class="field">
+              <label for="cfApplicantName">Applicant / Bank / ARC / Lender Name *</label>
+              <input id="cfApplicantName" type="text" placeholder="e.g., CFM ASSET RECONSTRUCTION PVT. LTD." />
+            </div>
+            <div class="field">
+              <label for="cfApplicantAddress">Applicant Office Address</label>
+              <input id="cfApplicantAddress" type="text" placeholder="पंजीकृत / कॉर्पोरेट कार्यालय पता" />
+            </div>
+            <div class="field">
+              <label for="cfCourtName">Court / Magistrate Name</label>
+              <input id="cfCourtName" type="text" placeholder="श्रीमान् मुख्य न्यायिक मजिस्ट्रेट साहब" />
+            </div>
+            <div class="field">
+              <label for="cfDistrictState">District &amp; State</label>
+              <input id="cfDistrictState" type="text" placeholder="जयपुर (राज.)" />
+            </div>
+            <div class="field">
+              <label for="cfPoliceStation">Concerned Police Station (थाना)</label>
+              <input id="cfPoliceStation" type="text" placeholder="पुलिस थाना ..." />
+            </div>
+            <div class="field">
+              <label for="cfAdvocateName">Advocate Name</label>
+              <input id="cfAdvocateName" type="text" placeholder="श्री दीपेन्द्र सिंह सिसोदिया" />
+            </div>
+          </div>
+
+          <details class="collapsible">
+            <summary>Authorized Officer &amp; Assignment Details (Optional / SARFAESI)</summary>
+            <div class="grid-2 inner-grid">
+              <div class="field">
+                <label for="cfAoName">Authorized Officer Name</label>
+                <input id="cfAoName" type="text" placeholder="अधिकारी का नाम" />
+              </div>
+              <div class="field">
+                <label for="cfAoAge">Age (उम्र)</label>
+                <input id="cfAoAge" type="text" placeholder="e.g., 33" />
+              </div>
+              <div class="field">
+                <label for="cfAoDesig">Designation</label>
+                <input id="cfAoDesig" type="text" placeholder="Chief Manager / Authorized Officer" />
+              </div>
+              <div class="field">
+                <label for="cfAoAddress">Officer Address</label>
+                <input id="cfAoAddress" type="text" placeholder="कार्यालय / निवास पता" />
+              </div>
+              <div class="field">
+                <label for="cfOrigLender">Original Lender / Assignor (if assigned)</label>
+                <input id="cfOrigLender" type="text" placeholder="Leave blank if direct lender" />
+              </div>
+              <div class="field">
+                <label for="cfTrustName">ARC Trust Name / No.</label>
+                <input id="cfTrustName" type="text" placeholder="e.g., CFM-ARC ट्रस्ट-196" />
+              </div>
+              <div class="field">
+                <label for="cfAssignDate">Assignment Deed Date</label>
+                <input id="cfAssignDate" type="text" placeholder="DD/MM/YYYY or leave blank" />
+              </div>
+              <div class="field">
+                <label for="cfAssignRegDate">Assignment Reg. Date</label>
+                <input id="cfAssignRegDate" type="text" placeholder="DD/MM/YYYY or leave blank" />
+              </div>
+            </div>
+          </details>
+        </div>
+
+        <!-- D. LOAN & FINANCIAL DETAILS -->
+        <div class="section-block" id="loanSection">
+          <div class="section-title-row">
+            <h3>D. Loan &amp; Financial Details</h3>
+          </div>
+          <div class="grid-2">
+            <div class="field">
+              <label for="cfLoanNo">Loan Account / Application No.</label>
+              <input id="cfLoanNo" type="text" placeholder="e.g., LAP-ALW-XXX" />
+            </div>
+            <div class="field">
+              <label for="cfLoanProduct">Loan Category / Product</label>
+              <input id="cfLoanProduct" type="text" placeholder="e.g., EZ-LAP (Loan - Secured)" />
+            </div>
+            <div class="field">
+              <label for="cfSanctionDate">Sanction Date</label>
+              <input id="cfSanctionDate" type="text" placeholder="DD/MM/YYYY" />
+            </div>
+            <div class="field">
+              <label for="cfSanctionAmt">Sanctioned Amount (₹)</label>
+              <input id="cfSanctionAmt" type="text" placeholder="e.g., 4,00,000/-" />
+            </div>
+            <div class="field">
+              <label for="cfSanctionWords">Sanctioned Amount (In Words)</label>
+              <input id="cfSanctionWords" type="text" placeholder="चार लाख रुपये" />
+            </div>
+            <div class="field">
+              <label for="cfNetDisbursal">Net Disbursal Amount (₹)</label>
+              <input id="cfNetDisbursal" type="text" placeholder="Optional" />
+            </div>
+            <div class="field">
+              <label for="cfNpaDate">NPA Date</label>
+              <input id="cfNpaDate" type="text" placeholder="DD/MM/YYYY or blank" />
+            </div>
+            <div class="field">
+              <label for="cfClaimAmt">Total Claim / Recoverable Amount (₹)</label>
+              <input id="cfClaimAmt" type="text" placeholder="e.g., 4,25,000/-" />
+            </div>
+            <div class="field">
+              <label for="cfClaimWords">Total Claim (In Words)</label>
+              <input id="cfClaimWords" type="text" placeholder="अक्षरे राशि" />
+            </div>
+            <div class="field">
+              <label for="cfCutoffDate">Claim Cut-off Date</label>
+              <input id="cfCutoffDate" type="text" placeholder="DD/MM/YYYY or blank" />
+            </div>
+            <div class="field">
+              <label for="cfInterestFrom">Future Interest From Date</label>
+              <input id="cfInterestFrom" type="text" placeholder="DD/MM/YYYY or blank" />
+            </div>
+            <div class="field">
+              <label for="cfMortgageDate">Registered Mortgage Deed Date</label>
+              <input id="cfMortgageDate" type="text" placeholder="DD/MM/YYYY or blank" />
+            </div>
+          </div>
+        </div>
+
+        <!-- E. PROPERTY & STATUTORY NOTICES -->
+        <div class="section-block" id="propertySection">
+          <div class="section-title-row">
+            <h3>E. Secured Property &amp; Statutory Notices</h3>
+          </div>
+          <div class="grid-2">
+            <div class="field">
+              <label for="cfPropertyOwner">Property Owner (Title Holder)</label>
+              <input id="cfPropertyOwner" type="text" placeholder="सम्पत्ति स्वामी का नाम" />
+            </div>
+            <div class="field">
+              <label for="cf132Date">Sec. 13(2) Demand Notice Date</label>
+              <input id="cf132Date" type="text" placeholder="DD/MM/YYYY or blank" />
+            </div>
+            <div class="field">
+              <label for="cf132Served">Sec. 13(2) Service Status</label>
+              <input id="cf132Served" type="text" placeholder="SERVED / UNSERVED / blank" />
+            </div>
+            <div class="field">
+              <label for="cf134Date">Sec. 13(4) Possession Notice Date</label>
+              <input id="cf134Date" type="text" placeholder="DD/MM/YYYY or blank" />
+            </div>
+            <div class="field">
+              <label for="cf134Served">Sec. 13(4) Service Status</label>
+              <input id="cf134Served" type="text" placeholder="SERVED / blank" />
+            </div>
+          </div>
+          <div class="field">
+            <label for="cfPropertyDetails">Property Description &amp; Area</label>
+            <textarea id="cfPropertyDetails" rows="2" placeholder="Patta/Plot No., Book No., Village, Tehsil, District, Pin, Area"></textarea>
+          </div>
+          <div class="grid-2">
+            <div class="field">
+              <label for="cfEast">East Boundary (पूर्व)</label>
+              <input id="cfEast" type="text" placeholder="East" />
+            </div>
+            <div class="field">
+              <label for="cfWest">West Boundary (पश्चिम)</label>
+              <input id="cfWest" type="text" placeholder="West" />
+            </div>
+            <div class="field">
+              <label for="cfNorth">North Boundary (उत्तर)</label>
+              <input id="cfNorth" type="text" placeholder="North" />
+            </div>
+            <div class="field">
+              <label for="cfSouth">South Boundary (दक्षिण)</label>
+              <input id="cfSouth" type="text" placeholder="South" />
+            </div>
+          </div>
+        </div>
+
+        <!-- F. FACTS, RELIEF & PHYSICAL DATE POLICY -->
+        <div class="section-block">
+          <div class="section-title-row">
+            <h3>F. Subject, Case Facts &amp; Physical Dates</h3>
+          </div>
+          <div class="grid-2">
+            <div class="field">
+              <label for="cfSubject">Subject (विषय)</label>
+              <input id="cfSubject" type="text" placeholder="प्रकरण का संक्षिप्त विषय" />
+            </div>
+            <div class="field">
+              <label for="cfPlace">Place (स्थान — leave blank if physical)</label>
+              <input id="cfPlace" type="text" placeholder="Leave blank for physical fill" />
+            </div>
+          </div>
+          <div class="field">
+            <label for="cfFacts">Facts &amp; Additional Instructions</label>
+            <textarea id="cfFacts" rows="2" placeholder="Additional facts, grounds, or instructions for this client..."></textarea>
+          </div>
+          <div class="field">
+            <label for="cfRelief">Relief / Prayer Sought</label>
+            <textarea id="cfRelief" rows="2" placeholder="Requested order or legal relief..."></textarea>
+          </div>
+
+          <label class="checkbox-row">
+            <input id="leavePhysicalBlank" type="checkbox" checked />
+            Leave physical fill dates (filing, verification, signature dates) blank (____ / ____ / ____)
+          </label>
+        </div>
+
+        <details class="collapsible">
+          <summary>AI Engine Settings (Optional Gemini API Key)</summary>
+          <div class="grid-2 inner-grid">
+            <div class="field">
+              <label for="apiKey">Gemini API Key (saved locally in browser)</label>
+              <input id="apiKey" type="password" placeholder="Leave blank for Offline Template Mode" />
+            </div>
+            <div class="field">
+              <label for="modelName">Gemini Model</label>
+              <select id="modelName">
+                <option value="gemini-2.5-flash" selected>gemini-2.5-flash (Fast)</option>
+                <option value="gemini-2.5-pro">gemini-2.5-pro (Deep Legal Analysis)</option>
+              </select>
+            </div>
+          </div>
+        </details>
+
+        <div class="actions-bar">
+          <button class="btn btn-primary" id="generateBtn" type="button">Generate Document (This Case Only)</button>
+        </div>
+      </section>
+
+      <!-- Right Column: Output, Case Documents, Case History & Export -->
+      <section class="panel output-panel">
+        <div class="panel-header">
+          <h2>2. Draft, Case Documents &amp; History</h2>
+          <div class="export-actions">
+            <button class="btn btn-secondary btn-sm" id="exportDocxKdBtn" type="button">Export DOCX (Kruti Dev 010)</button>
+            <button class="btn btn-secondary btn-sm" id="exportDocxUniBtn" type="button">Export DOCX (Unicode)</button>
+            <button class="btn btn-accent btn-sm" id="exportPdfBtn" type="button">Export PDF (A4)</button>
+          </div>
+        </div>
+
+        <div id="metaBanner" class="meta-banner hidden"></div>
+
+        <div class="tabs">
+          <button class="tab active" data-tab="draftTab" type="button">Draft Editor</button>
+          <button class="tab" data-tab="caseDocsTab" type="button">Case Documents <span id="caseDocsCount" class="pill">0</span></button>
+          <button class="tab" data-tab="caseHistoryTab" type="button">Case History</button>
+          <button class="tab" data-tab="checksTab" type="button">Missing Info &amp; Warnings <span id="warnCount" class="pill">0</span></button>
+          <button class="tab" data-tab="factsTab" type="button">Form Data &amp; Annexures</button>
+          <button class="tab" data-tab="krutiTab" type="button">Kruti Dev 010 Converter</button>
+        </div>
+
+        <div id="draftTab" class="tab-content active">
+          <textarea id="draftOutput" class="draft-editor" placeholder="Save/create the case and click 'Generate Document (This Case Only)'..."></textarea>
+        </div>
+
+        <div id="caseDocsTab" class="tab-content">
+          <div class="card">
+            <h3>Documents Belonging Strictly to This Case</h3>
+            <p class="muted">Every uploaded source PDF and exported DOCX/PDF for this Case ID is stored separately and accessed via opaque authenticated URLs.</p>
+            <table class="facts-table">
+              <thead><tr><th>Document</th><th>Type</th><th>Font</th><th>Download</th></tr></thead>
+              <tbody id="caseDocsTableBody"><tr><td colspan="4">Save or open a case to view its documents.</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div id="caseHistoryTab" class="tab-content">
+          <div class="card">
+            <h3>Case Activity &amp; Audit History</h3>
+            <ul class="history-list" id="caseHistoryList">
+              <li>Save or open a case to view its history.</li>
+            </ul>
+          </div>
+        </div>
+
+        <div id="checksTab" class="tab-content">
+          <div class="card warn-card">
+            <h3>Missing Information (Left as Physical Blanks)</h3>
+            <ul id="missingList"><li>No analysis run yet.</li></ul>
+          </div>
+          <div class="card caution-card">
+            <h3>Template Isolation &amp; Legal Verification Notes</h3>
+            <ul id="warningsList"><li>No analysis run yet.</li></ul>
+          </div>
+        </div>
+
+        <div id="factsTab" class="tab-content">
+          <div class="card">
+            <h3>Client Case Form Fields Used</h3>
+            <table class="facts-table" id="factsTable">
+              <thead><tr><th>Field</th><th>Value</th></tr></thead>
+              <tbody><tr><td colspan="2">No draft generated yet.</td></tr></tbody>
+            </table>
+          </div>
+          <div class="card">
+            <h3>Applicable Laws &amp; Annexures</h3>
+            <ul id="lawsList"></ul>
+            <h4>Annexure List</h4>
+            <ul id="annexureList"></ul>
+          </div>
+        </div>
+
+        <div id="krutiTab" class="tab-content">
+          <div class="card">
+            <h3>Bidirectional Kruti Dev 010 ↔ Unicode Converter</h3>
+            <p class="muted">Convert legacy Kruti Dev 010 text into readable Unicode Hindi, or convert Unicode drafts into Kruti Dev 010 encoding.</p>
+            <div class="grid-2">
+              <textarea id="kdInput" rows="10" placeholder="Paste Unicode Hindi or Kruti Dev 010 text here..."></textarea>
+              <textarea id="kdOutput" rows="10" placeholder="Converted output..." readonly></textarea>
+            </div>
+            <div class="kd-btns">
+              <button class="btn btn-secondary btn-sm" id="toKrutiBtn" type="button">Unicode → Kruti Dev 010</button>
+              <button class="btn btn-secondary btn-sm" id="toUniBtn" type="button">Kruti Dev 010 → Unicode</button>
+            </div>
+          </div>
+        </div>
+
+        <footer class="disclaimer">
+          <strong>Disclaimer:</strong> This tool is an AI legal documentation assistant, not a licensed advocate, and does not guarantee legal outcomes. Always verify legal provisions and have a qualified advocate review every draft before filing.
+        </footer>
+      </section>
+    </main>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
