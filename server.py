@@ -566,7 +566,7 @@ class LegalAgentHandler(BaseHTTPRequestHandler):
             self._send_json(500, {"error": str(exc)})
 
 
-def run_server(host: str = "127.0.0.1", port: int = 8765) -> None:
+def run_server(host: str = "0.0.0.0", port: int = 10000) -> None:
     init_db()
     httpd = ThreadingHTTPServer((host, port), LegalAgentHandler)
     print(f"Dynamic Indian Legal Document Generator & Case Dashboard running at http://{host}:{port}")
@@ -574,5 +574,6 @@ def run_server(host: str = "127.0.0.1", port: int = 8765) -> None:
 
 
 if __name__ == "__main__":
-    port = int(os.environ.get("PORT", "8765"))
-    run_server(port=port)
+    host = "0.0.0.0"
+    port = int(os.environ.get("PORT", 10000))
+    run_server(host=host, port=port)
